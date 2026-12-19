@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+build/
+.vite/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Android Signing & Local Config (NEVER commit!)
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+android/.gradle/
+android/app/build/
+android/build/
+android/.kotlin/
+
+# Uploads & Local Storage
+backend/uploads/
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Playwright
+test-results/
+playwright-report/

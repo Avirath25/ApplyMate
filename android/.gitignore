@@ -1,0 +1,20 @@
+# Gradle & Build outputs
+.gradle/
+build/
+app/build/
+.kotlin/
+
+# Local config & Signing secrets (NEVER commit!)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/

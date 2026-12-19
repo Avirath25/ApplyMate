@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ApplyMate Smart Autofill</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div>
+          <h1>ApplyMate</h1>
+          <p class="subtitle">Desktop Smart Form Autofill</p>
+        </div>
+        <button id="logoutBtn" class="btn-link hidden">Sign Out</button>
+      </header>
+
+      <div id="authSection" class="card">
+        <h2>Connect Your Account</h2>
+        <form id="loginForm">
+          <input id="emailInput" type="email" placeholder="Student Email" required />
+          <input id="passwordInput" type="password" placeholder="Password" required />
+          <button type="submit" class="btn-primary">Connect ApplyMate</button>
+        </form>
+        <p id="authError" class="error hidden"></p>
+      </div>
+
+      <div id="mainSection" class="hidden">
+        <div class="user-bar">
+          <span id="userLabel" class="user-name">Connected</span>
+          <button id="scanBtn" class="btn-primary btn-sm">Scan Form</button>
+        </div>
+
+        <div id="statusBox" class="status-box">
+          Click <strong>Scan Form</strong> on any Google Form or job application page.
+        </div>
+
+        <div id="fieldsList" class="fields-list hidden"></div>
+
+        <div id="actionsBar" class="actions-bar hidden">
+          <button id="fillBtn" class="btn-primary">Autofill Reviewed Fields</button>
+          <button id="clearBtn" class="btn-secondary">Clear</button>
+        </div>
+        <p class="safety-note">ApplyMate never auto-submits forms. Always review before submitting.</p>
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

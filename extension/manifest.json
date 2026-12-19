@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "ApplyMate – Smart Placement Autofill",
+  "version": "1.2.0",
+  "description": "Enter Once. Apply Everywhere. Detect and autofill Google Forms and job application forms from your ApplyMate student profile.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost:8000/*",
+    "http://127.0.0.1:8000/*",
+    "https://docs.google.com/forms/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ApplyMate Smart Autofill"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
