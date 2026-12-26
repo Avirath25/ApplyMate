@@ -143,6 +143,10 @@ dependencies {
     // Keystore-backed encrypted token storage
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
+    // Credential Manager for saving/autofilling email & password on device
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+
     // On-device OCR for shared screenshots
     implementation("com.google.mlkit:text-recognition:16.0.1")
 

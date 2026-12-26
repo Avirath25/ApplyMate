@@ -1,5 +1,8 @@
 package com.applymate.app.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -7,11 +10,44 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CreatePasswordRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetPasswordOption
+import androidx.credentials.PasswordCredential
 import com.applymate.app.data.*
 import kotlinx.coroutines.launch
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private suspend fun promptSavePasswordOnDevice(
+    context: Context,
+    email: String,
+    password: String
+) {
+    val activity = context.findActivity() ?: return
+    try {
+        val credentialManager = CredentialManager.create(activity)
+        credentialManager.createCredential(
+            context = activity,
+            request = CreatePasswordRequest(
+                id = email,
+                password = password
+            )
+        )
+    } catch (_: Exception) {
+        // User dismissed the prompt or no credential provider is available on the device.
+    }
+}
 
 @Composable
 fun LoginScreen(
@@ -20,8 +56,10 @@ fun LoginScreen(
     onNavigateRegister: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var hasPromptedSavedCredentials by remember { mutableStateOf(false) }
     var apiUrl by remember { mutableStateOf(tokenStore.getApiBaseUrl()) }
     var showServerConfig by remember { mutableStateOf(!tokenStore.hasValidServerUrl()) }
     var error by remember {
@@ -61,7 +99,29 @@ fun LoginScreen(
             onValueChange = { email = it },
             label = { Text("Email") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focusState ->
+                    if (focusState.isFocused && !hasPromptedSavedCredentials && email.isEmpty()) {
+                        hasPromptedSavedCredentials = true
+                        val activity = context.findActivity() ?: return@onFocusChanged
+                        scope.launch {
+                            try {
+                                val result = CredentialManager.create(activity).getCredential(
+                                    context = activity,
+                                    request = GetCredentialRequest(listOf(GetPasswordOption()))
+                                )
+                                val cred = result.credential as? PasswordCredential
+                                if (cred != null) {
+                                    email = cred.id
+                                    password = cred.password
+                                }
+                            } catch (_: Exception) {
+                                // No saved credentials or user dismissed chooser.
+                            }
+                        }
+                    }
+                }
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -95,6 +155,7 @@ fun LoginScreen(
                                 body.user.email,
                                 body.user.fullName
                             )
+                            promptSavePasswordOnDevice(context, email.trim(), password)
                             onLoginSuccess()
                         } else {
                             val errBody = resp.errorBody()?.string().orEmpty()
@@ -144,6 +205,7 @@ fun RegisterScreen(
     onNavigateLogin: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var mobile by remember { mutableStateOf("") }
@@ -208,6 +270,7 @@ fun RegisterScreen(
                                 body.user.email,
                                 body.user.fullName
                             )
+                            promptSavePasswordOnDevice(context, email.trim(), password)
                             onRegisterSuccess()
                         } else {
                             error = when (resp.code()) {

@@ -13,28 +13,41 @@ function extractApiError(err: any, fallback: string): string {
   return fallback;
 }
 
+async function promptSaveBrowserPassword(email: string, password: string, name?: string) {
+  const PasswordCredentialCtor = (window as any).PasswordCredential;
+  if (typeof PasswordCredentialCtor === 'function' && navigator.credentials?.store) {
+    try {
+      const cred = new PasswordCredentialCtor({
+        id: email,
+        password,
+        name: name || email,
+      });
+      await navigator.credentials.store(cred);
+    } catch {
+      // Ignore if browser blocks or user dismisses the save prompt.
+    }
+  }
+}
+
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState(() => localStorage.getItem('applymate_remembered_email') || '');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
   const [accountMissing, setAccountMissing] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     setAccountMissing(false);
     setLoading(true);
     try {
       await login(email.trim(), password);
-      if (rememberMe) {
-        localStorage.setItem('applymate_remembered_email', email.trim());
-      } else {
-        localStorage.removeItem('applymate_remembered_email');
-      }
+      localStorage.removeItem('applymate_remembered_email');
+      void promptSaveBrowserPassword(email.trim(), password);
       navigate('/dashboard');
     } catch (err: any) {
       if (err?.response?.status === 404) {
@@ -48,7 +61,7 @@ export function LoginPage() {
 
   return (
     <AuthShell title="Welcome back" subtitle="Sign in to your ApplyMate placement workspace">
-      <form onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
+      <form method="post" onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
         {error && (
           <div className="space-y-2">
             <AlertBox type="error" message={error} />
@@ -63,11 +76,12 @@ export function LoginPage() {
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium mb-1">Email address</label>
+          <label htmlFor="login-email" className="block text-sm font-medium mb-1">Email address</label>
           <input
+            id="login-email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -76,8 +90,9 @@ export function LoginPage() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1">Password</label>
+          <label htmlFor="login-password" className="block text-sm font-medium mb-1">Password</label>
           <input
+            id="login-password"
             name="password"
             type="password"
             autoComplete="current-password"
@@ -142,7 +157,8 @@ export function RegisterPage() {
     setLoading(true);
     try {
       await register(form);
-      localStorage.setItem('applymate_remembered_email', form.email.trim());
+      localStorage.removeItem('applymate_remembered_email');
+      void promptSaveBrowserPassword(form.email.trim(), form.password, form.full_name.trim());
       navigate('/dashboard');
     } catch (err: any) {
       setError(extractApiError(err, 'Registration failed. Please check your details and try again.'));
@@ -153,10 +169,12 @@ export function RegisterPage() {
 
   return (
     <AuthShell title="Create your student profile" subtitle="Enter once. Apply everywhere.">
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form method="post" onSubmit={handleSubmit} className="space-y-3.5" autoComplete="on">
         {error && <AlertBox type="error" message={error} />}
         <InputField
           label="Full Name"
+          name="name"
+          autoComplete="name"
           value={form.full_name}
           onChange={(v) => setForm({ ...form, full_name: v })}
           placeholder="Aarav Sharma"
@@ -164,7 +182,9 @@ export function RegisterPage() {
         />
         <InputField
           label="Email Address"
+          name="email"
           type="email"
+          autoComplete="username"
           value={form.email}
           onChange={(v) => setForm({ ...form, email: v })}
           placeholder="aarav@college.edu"
@@ -172,6 +192,9 @@ export function RegisterPage() {
         />
         <InputField
           label="Mobile Number"
+          name="tel"
+          type="tel"
+          autoComplete="tel"
           value={form.mobile_number}
           onChange={(v) => setForm({ ...form, mobile_number: v })}
           placeholder="+91 9876543210"
@@ -179,6 +202,8 @@ export function RegisterPage() {
         />
         <InputField
           label="College Name"
+          name="organization"
+          autoComplete="organization"
           value={form.college_name}
           onChange={(v) => setForm({ ...form, college_name: v })}
           placeholder="RV College of Engineering"
@@ -186,7 +211,9 @@ export function RegisterPage() {
         />
         <InputField
           label="Password (min 8 chars)"
+          name="password"
           type="password"
+          autoComplete="new-password"
           value={form.password}
           onChange={(v) => setForm({ ...form, password: v })}
           placeholder="Create a strong password"
@@ -297,6 +324,8 @@ function InputField({
   value,
   onChange,
   type = 'text',
+  name,
+  autoComplete,
   placeholder = '',
   required = false,
 }: {
@@ -304,6 +333,8 @@ function InputField({
   value: string;
   onChange: (val: string) => void;
   type?: string;
+  name?: string;
+  autoComplete?: string;
   placeholder?: string;
   required?: boolean;
 }) {
@@ -311,7 +342,9 @@ function InputField({
     <div>
       <label className="block text-sm font-medium mb-1">{label}</label>
       <input
+        name={name}
         type={type}
+        autoComplete={autoComplete}
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
